@@ -1,0 +1,52 @@
+install.packages("readxl")
+install.packages("dplyr")
+install.packages("ggplot2")
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+
+file_path <- "E:/Gini_sample.csv"  
+df <- read_excel(file_path)
+
+colnames(df) <- c("ID", "city_code", "es", "pop")
+
+
+weighted_gini <- function(x, w) {
+  
+  # Sort
+  ord <- order(x)
+  x_sorted <- x[ord]
+  w_sorted <- w[ord]
+  
+  # Cumulative value
+  cumw <- cumsum(w_sorted)
+  cumxw <- cumsum(x_sorted * w_sorted)
+  
+  # Gini 
+  gini_num <- sum(w_sorted * (cumxw - x_sorted * w_sorted / 2))
+  gini_den <- sum(x_sorted * w_sorted) * sum(w_sorted)
+  
+  1 - 2 * gini_num / gini_den
+}
+
+
+#Gini coefficient calculated by city group
+
+gini_results <- df %>%
+  group_by(city) %>%
+  summarise(Gini = weighted_gini(es, pop)) %>%
+  arrange(desc(Gini))  # Sort by Gini coefficient from highest to lowest
+
+print(gini_results)
+
+
+# The bar chart shows the Gini coefficient for each city
+
+ggplot(gini_results, aes(x = reorder(city, Gini), y = Gini)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  coord_flip() +
+  labs(title = "Gini coefficients for ES in each city.",
+       x = "cities",
+       y = "Gini coefficient") +
+  theme_minimal()
